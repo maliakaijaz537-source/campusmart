@@ -1,80 +1,118 @@
+
+import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { vendors, products } from "@/lib/mock-data";
-import ProductCard from "../../_components/ProductCard";
+import { Store } from "lucide-react";
+
+import {
+  getVendors,
+  getVendorBySlug,
+  getVendorProducts,
+} from "@/lib/vendors";
+
+import PageSkeleton from "@/components/PageSkeleton";
+import DatabaseProductCard from "../../_components/DatabaseProductCard";
 
 type Props = {
   params: Promise<{ slug: string }>;
 };
 
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  const vendors = await getVendors();
+
   return vendors.map((vendor) => ({
     slug: vendor.slug,
   }));
 }
 
-export default async function VendorStorePage({
+export async function generateMetadata({
   params,
-}: Props) {
+}: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const vendor = await getVendorBySlug(slug);
+
+  if (!vendor) {
+    return { title: "Vendor Not Found" };
+  }
+
+  return {
+    title: vendor.name,
+    description:
+      vendor.description || `Shop at ${vendor.name}`,
+  };
+}
+
+async function VendorStorefront({ params }: Props) {
   const { slug } = await params;
 
-  const vendor = vendors.find(
-    (item) => item.slug === slug
-  );
+  const vendor = await getVendorBySlug(slug);
 
   if (!vendor) {
     notFound();
   }
 
-  const vendorProducts = products.filter(
-    (product) => product.vendorId === vendor.id
-  );
+  const products = await getVendorProducts(vendor.id);
 
   return (
-    <section>
+    <div className="space-y-8">
       <Link
         href="/vendors"
-        className="text-sm font-medium text-blue-600"
+        className="text-sm font-medium text-blue-600 hover:underline"
       >
-        ← Back to Vendors
+        Back to Vendors
       </Link>
 
-      <div className="mt-6 rounded-2xl bg-blue-600 p-8 text-white">
-        <span className="text-5xl" aria-hidden="true">
-          🏪
-        </span>
+      <section className="rounded-2xl bg-gradient-to-r from-blue-700 to-indigo-600 p-8 text-white md:p-12">
+        <Store size={42} className="mb-5" />
 
-        <h1 className="mt-4 text-4xl font-bold">
+        <h1 className="text-4xl font-bold">
           {vendor.name}
         </h1>
 
-        <p className="mt-3 text-blue-100">
+        <p className="mt-4 max-w-2xl text-blue-100">
           {vendor.description}
         </p>
 
-        <p className="mt-4 text-sm font-medium">
-          {vendorProducts.length} Products Available
+        <p className="mt-5 font-semibold">
+          {vendor._count.products} available products
         </p>
-      </div>
+      </section>
 
-      <h2 className="mb-6 mt-10 text-2xl font-bold">
-        Store Products
-      </h2>
+      <section className="space-y-6">
+        <h2 className="text-2xl font-bold text-slate-900">
+          Store Products
+        </h2>
 
-      {vendorProducts.length === 0 ? (
-        <p className="text-slate-600">
-          This vendor has no products yet.
-        </p>
-      ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {vendorProducts.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-            />
-          ))}
-        </div>
-      )}
-    </section>
+        {products.length === 0 ? (
+          <p className="rounded-xl border bg-white p-8 text-slate-500">
+            This vendor has no published products.
+          </p>
+        ) : (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {products.map((product) => (
+              <DatabaseProductCard
+                key={product.id}
+                product={product}
+              />
+            ))}
+          </div>
+        )}
+
+        {vendor._count.products > products.length && (
+          <p className="text-sm text-slate-500">
+            Showing the latest {products.length} products.
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export default function VendorPage(props: Props) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <VendorStorefront {...props} />
+    </Suspense>
   );
 }

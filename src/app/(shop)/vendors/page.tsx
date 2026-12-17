@@ -1,67 +1,81 @@
+
 import type { Metadata } from "next";
 import Link from "next/link";
-import { vendors, products } from "@/lib/mock-data";
+import { Suspense } from "react";
+import { Store } from "lucide-react";
+
+import { getVendors } from "@/lib/vendors";
+import PageSkeleton from "@/components/PageSkeleton";
 
 export const metadata: Metadata = {
   title: "Vendors",
-  description: "Explore trusted vendors on CampusMart.",
+  description: "Explore approved CampusMart vendors.",
 };
 
-export default function VendorsPage() {
+async function VendorDirectory() {
+  const vendors = await getVendors();
+
   return (
-    <section>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold">
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-3xl font-bold text-slate-900">
           Explore Vendors
         </h1>
 
         <p className="mt-2 text-slate-600">
-          Discover and support student-run businesses
-          on your campus.
+          Discover trusted stores in our campus marketplace.
+        </p>
+
+        <p className="mt-4 text-sm font-medium text-blue-600">
+          {vendors.length} approved vendors
         </p>
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {vendors.map((vendor) => {
-          const productCount = products.filter(
-            (product) => product.vendorId === vendor.id
-          ).length;
-
-          return (
+      {vendors.length === 0 ? (
+        <p className="rounded-xl border bg-white p-8 text-slate-500">
+          No vendors are currently available.
+        </p>
+      ) : (
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {vendors.map((vendor) => (
             <article
               key={vendor.id}
-              className="overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:shadow-lg"
+              className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:shadow-md"
             >
-              <div className="flex h-40 items-center justify-center bg-blue-50">
-                <span className="text-6xl" aria-hidden="true">
-                  🏪
-                </span>
+              <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                <Store size={28} />
               </div>
 
-              <div className="p-6">
-                <h2 className="text-xl font-bold">
-                  {vendor.name}
-                </h2>
+              <h2 className="text-xl font-bold text-slate-900">
+                {vendor.name}
+              </h2>
 
-                <p className="mt-3 text-sm text-slate-600">
-                  {vendor.description}
-                </p>
+              <p className="text-sm text-slate-600">
+                {vendor.description}
+              </p>
 
-                <p className="mt-4 text-sm font-medium text-blue-600">
-                  {productCount} Products
-                </p>
+              <p className="text-sm font-medium text-slate-500">
+                {vendor._count.products} products
+              </p>
 
-                <Link
-                  href={`/vendors/${vendor.slug}`}
-                  className="mt-5 block rounded-lg bg-blue-600 px-4 py-3 text-center font-medium text-white hover:bg-blue-700"
-                >
-                  Visit Store
-                </Link>
-              </div>
+              <Link
+                href={`/vendors/${vendor.slug}`}
+                className="block rounded-lg bg-blue-600 px-4 py-3 text-center font-semibold text-white hover:bg-blue-700"
+              >
+                Visit Store
+              </Link>
             </article>
-          );
-        })}
-      </div>
-    </section>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function VendorsPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <VendorDirectory />
+    </Suspense>
   );
 }

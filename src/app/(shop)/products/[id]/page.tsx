@@ -1,95 +1,195 @@
+
+import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
+import JsonLd from "@/components/JsonLd";
 import { notFound } from "next/navigation";
-import {
-  products,
-  vendors,
-  formatPrice,
-} from "@/lib/mock-data";
+import { Suspense } from "react";
+import ProductReviews from "../../_components/ProductReviews";
+import ReviewSkeleton from "../../_components/ReviewSkeleton";
+import { getProductById } from "@/lib/products";
+import { formatPrice } from "@/lib/format";
+
+import PageSkeleton from "@/components/PageSkeleton";
+import LiveStock from "@/components/LiveStock";
 
 type Props = {
   params: Promise<{ id: string }>;
 };
 
-export default async function ProductDetailsPage({
+export async function generateMetadata({
   params,
-}: Props) {
+}: Props): Promise<Metadata> {
   const { id } = await params;
 
-  const product = products.find(
-    (item) => item.id === id
-  );
+  const product = await getProductById(id);
+
+  if (!product) {
+    return {
+      title: "Product Not Found",
+    };
+  }
+
+  return {
+    title: product.title,
+    description: product.description,
+  };
+}
+
+async function ProductDetails({ params }: Props) {
+  const { id } = await params;
+
+  const product = await getProductById(id);
 
   if (!product) {
     notFound();
   }
 
-  const vendor = vendors.find(
-    (item) => item.id === product.vendorId
-  );
+  const image = product.images[0];
+
+const baseUrl = (
+  process.env.NEXT_PUBLIC_APP_URL ??
+  "http://localhost:3000"
+).replace(/\/+$/, "");
+
+const productUrl =
+  `${baseUrl}/products/${product.id}`;
+
+const imageUrl = new URL(
+  image?.url || "/images/product-placeholder.svg",
+  baseUrl
+).toString();
+
+const productJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Product",
+
+  name: product.title,
+  description: product.description,
+  image: imageUrl,
+  sku: product.id,
+  category: product.category.name,
+  url: productUrl,
+
+  offers: {
+    "@type": "Offer",
+    url: productUrl,
+    priceCurrency: "PKR",
+    price: (product.priceCents / 100).toFixed(2),
+
+    availability:
+      product.stock > 0
+        ? "https://schema.org/InStock"
+        : "https://schema.org/OutOfStock",
+
+    seller: {
+      "@type": "Organization",
+      name: product.vendor.name,
+    },
+  },
+};
+
 
   return (
-    <section>
-      <Link
-        href="/products"
-        className="text-sm font-medium text-blue-600"
+    <div className="space-y-10">
+        <JsonLd data={productJsonLd} />
+      <nav
+        aria-label="Breadcrumb"
+        className="flex flex-wrap items-center gap-2 text-sm text-slate-500"
       >
-        ← Back to Products
-      </Link>
+        <Link href="/">Home</Link>
 
-      <div className="mt-6 grid gap-10 md:grid-cols-2">
-        <div className="flex min-h-80 items-center justify-center rounded-2xl bg-blue-50">
-          <span className="text-9xl" aria-hidden="true">
-            {product.icon}
-          </span>
+        <span>/</span>
+
+        <Link href="/products">Products</Link>
+
+        <span>/</span>
+
+        <span className="text-slate-900">
+          {product.title}
+        </span>
+      </nav>
+
+      <section className="grid gap-10 lg:grid-cols-2">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
+          <Image
+            src={
+              image?.url ??
+              "/images/product-placeholder.svg"
+            }
+            alt={image?.alt || product.title}
+            fill
+            preload
+            sizes="(max-width: 1024px) 100vw, 50vw"
+            className="object-cover"
+          />
         </div>
 
-        <div>
-          <span className="text-sm font-medium uppercase text-blue-600">
-            {product.category}
-          </span>
+        <div className="space-y-6">
+          <Link
+            href={`/categories/${product.category.path}`}
+            className="text-sm font-semibold uppercase tracking-wide text-blue-600"
+          >
+            {product.category.name}
+          </Link>
 
-          <h1 className="mt-3 text-4xl font-bold">
+          <h1 className="text-4xl font-bold text-slate-900">
             {product.title}
           </h1>
 
-          {vendor && (
-            <Link
-              href={`/vendors/${vendor.slug}`}
-              className="mt-3 block text-slate-500 hover:text-blue-600"
-            >
-              Sold by {vendor.name}
-            </Link>
-          )}
+          <p className="text-slate-600">
+            Sold by{" "}
 
-          <p className="mt-6 text-3xl font-bold text-blue-600">
+            <Link
+              href={`/vendors/${product.vendor.slug}`}
+              className="font-semibold text-blue-600 hover:underline"
+            >
+              {product.vendor.name}
+            </Link>
+          </p>
+
+          <p className="text-3xl font-bold text-blue-700">
             {formatPrice(product.priceCents)}
           </p>
 
-          <p className="mt-6 leading-relaxed text-slate-600">
+          <p className="leading-relaxed text-slate-600">
             {product.description}
           </p>
 
-          <p className="mt-6 font-medium text-green-700">
-            {product.stock} units available
-          </p>
+          <LiveStock
+            key={product.id}
+            productId={product.id}
+            initialStock={product.stock}
+          />
 
-          {product.stock > 0 ? (
-            <Link
-              href={`/login?next=/products/${product.id}`}
-              className="mt-8 inline-block rounded-lg bg-blue-600 px-8 py-3 font-semibold text-white hover:bg-blue-700"
-            >
-              Reserve Now
-            </Link>
-          ) : (
-            <button
-              disabled
-              className="mt-8 rounded-lg bg-slate-300 px-8 py-3"
-            >
-              Sold Out
-            </button>
-          )}
+          <Link
+            href="/products"
+            className="inline-block text-sm font-medium text-blue-600 hover:underline"
+          >
+            Back to Products
+          </Link>
         </div>
-      </div>
-    </section>
+      </section>
+
+      
+<section className="space-y-4 border-t border-slate-200 pt-8">
+  <h2 className="text-2xl font-bold text-slate-900">
+    Customer Reviews
+  </h2>
+
+  <Suspense fallback={<ReviewSkeleton />}>
+    <ProductReviews productId={product.id} />
+  </Suspense>
+</section>
+
+    </div>
+  );
+}
+
+export default function ProductPage(props: Props) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <ProductDetails {...props} />
+    </Suspense>
   );
 }

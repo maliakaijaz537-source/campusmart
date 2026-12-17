@@ -1,16 +1,17 @@
+
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { products } from "@/lib/mock-data";
-import ProductCard from "../_components/ProductCard";
-import ProductFilters from "../_components/ProductFilters";
-import Pagination from "../_components/Pagination";
+import Link from "next/link";
+
+import { getProducts } from "@/lib/products";
 import PageSkeleton from "@/components/PageSkeleton";
+import ProductFilters from "../_components/ProductFilters";
+import DatabaseProductCard from "../_components/DatabaseProductCard";
 
 export const metadata: Metadata = {
   title: "Products",
   description:
-    "Browse textbooks, electronics and other campus essentials.",
+    "Browse products from approved CampusMart vendors.",
 };
 
 type SearchParams = Record<
@@ -22,202 +23,151 @@ type Props = {
   searchParams: Promise<SearchParams>;
 };
 
-const PAGE_SIZE = 3;
-
-function getString(
-  value: string | string[] | undefined
-) {
-  return typeof value === "string" ? value : "";
+function getString(value: string | string[] | undefined) {
+  return typeof value === "string" ? value : undefined;
 }
 
-function getPrice(value: string) {
-  if (!value.trim()) {
-    return undefined;
-  }
+function getPrice(value: string | undefined) {
+  if (!value?.trim()) return undefined;
 
   const number = Number(value);
 
-  return Number.isFinite(number) && number >= 0
-    ? Math.round(number * 100)
+  return Number.isFinite(number) &&
+    number >= 0 &&
+    number <= 21474836.47
+    ? number
     : undefined;
 }
 
-export default function ProductsPage({
-  searchParams,
-}: Props) {
-  return (
-    <Suspense fallback={<PageSkeleton />}>
-      <ProductResults searchParams={searchParams} />
-    </Suspense>
-  );
-}
-
-async function ProductResults({
-  searchParams,
-}: Props) {
+async function ProductResults({ searchParams }: Props) {
   const params = await searchParams;
 
-  const query = getString(params.q)
-    .trim()
-    .toLowerCase();
-
+  const q = getString(params.q)?.trim().slice(0, 100);
   const category = getString(params.category);
-  const minPrice = getPrice(getString(params.min));
-  const maxPrice = getPrice(getString(params.max));
+  const min = getPrice(getString(params.min));
+  const max = getPrice(getString(params.max));
   const sort = getString(params.sort);
-
   const requestedPage = Number(
-    getString(params.page) || "1"
+    getString(params.page) ?? "1"
   );
 
-  const page =
-    Number.isSafeInteger(requestedPage) &&
-    requestedPage > 0
-      ? requestedPage
-      : 1;
+  const result = await getProducts({
+    q,
+    category,
+    min,
+    max,
+    sort,
+    page: requestedPage,
+  });
 
-  let filteredProducts = [...products];
+  function pageHref(page: number) {
+    const nextParams = new URLSearchParams();
 
-  if (query) {
-    filteredProducts = filteredProducts.filter(
-      (product) =>
-        product.title.toLowerCase().includes(query) ||
-        product.description
-          .toLowerCase()
-          .includes(query)
-    );
+    for (const [key, value] of Object.entries(params)) {
+      if (typeof value === "string" && key !== "page") {
+        nextParams.set(key, value);
+      }
+    }
+
+    nextParams.set("page", String(page));
+
+    return `/products?${nextParams.toString()}`;
   }
-
-  if (category) {
-    filteredProducts = filteredProducts.filter(
-      (product) => product.category === category
-    );
-  }
-
-  if (minPrice !== undefined) {
-    filteredProducts = filteredProducts.filter(
-      (product) => product.priceCents >= minPrice
-    );
-  }
-
-  if (maxPrice !== undefined) {
-    filteredProducts = filteredProducts.filter(
-      (product) => product.priceCents <= maxPrice
-    );
-  }
-
-  switch (sort) {
-    case "price-asc":
-      filteredProducts.sort(
-        (a, b) => a.priceCents - b.priceCents
-      );
-      break;
-
-    case "price-desc":
-      filteredProducts.sort(
-        (a, b) => b.priceCents - a.priceCents
-      );
-      break;
-
-    case "name-asc":
-      filteredProducts.sort((a, b) =>
-        a.title.localeCompare(b.title)
-      );
-      break;
-
-    case "name-desc":
-      filteredProducts.sort((a, b) =>
-        b.title.localeCompare(a.title)
-      );
-      break;
-  }
-
-  const totalProducts = filteredProducts.length;
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(totalProducts / PAGE_SIZE)
-  );
-
-  const currentPage = Math.min(page, totalPages);
-
-  const startIndex = (currentPage - 1) * PAGE_SIZE;
-
-  const visibleProducts = filteredProducts.slice(
-    startIndex,
-    startIndex + PAGE_SIZE
-  );
 
   return (
-    <section>
-      <h1 className="text-3xl font-bold">
-        Product Catalogue
-      </h1>
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-3xl font-bold text-slate-900">
+          Explore Products
+        </h1>
 
-      <p className="mt-2 text-slate-600">
-        Discover affordable products from campus vendors.
-      </p>
+        <p className="mt-2 text-slate-600">
+          Browse products from our campus marketplace.
+        </p>
+      </div>
 
-      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <ProductFilters />
+      <div className="grid gap-8 lg:grid-cols-[250px_1fr]">
+        <aside>
+          <ProductFilters />
+        </aside>
 
-        <div>
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <section className="min-w-0 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-slate-600">
-              {totalProducts}{" "}
-              {totalProducts === 1
-                ? "product"
-                : "products"}{" "}
-              found
+              {result.total.toLocaleString()} products found
             </p>
 
-            {query && (
-              <p className="text-sm text-slate-600">
-                Search results for{" "}
-                <span className="font-semibold">
-                  &quot;{query}&quot;
-                </span>
-              </p>
-            )}
+            <p className="text-sm text-slate-500">
+              Page {result.page} of {result.totalPages}
+            </p>
           </div>
 
-          {visibleProducts.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-12 text-center">
-              <h2 className="text-xl font-bold">
-                No Products Found
+          {result.products.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
+              <h2 className="text-xl font-semibold">
+                No products found
               </h2>
 
-              <p className="mt-3 text-slate-500">
+              <p className="mt-2 text-slate-500">
                 Try changing your search or filters.
               </p>
 
               <Link
                 href="/products"
-                className="mt-6 inline-block rounded-lg bg-blue-600 px-5 py-3 text-sm font-medium text-white"
+                className="mt-5 inline-block rounded-lg bg-blue-600 px-5 py-3 text-white"
               >
                 Clear Filters
               </Link>
             </div>
           ) : (
             <>
-              <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-                {visibleProducts.map((product) => (
-                  <ProductCard
+              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                {result.products.map((product) => (
+                  <DatabaseProductCard
                     key={product.id}
                     product={product}
                   />
                 ))}
               </div>
 
-              <Pagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                searchParams={params}
-              />
+              <nav
+                aria-label="Product pagination"
+                className="flex items-center justify-center gap-4 pt-6"
+              >
+                {result.page > 1 && (
+                  <Link
+                    href={pageHref(result.page - 1)}
+                    className="rounded-lg border border-slate-300 px-4 py-2 hover:bg-slate-100"
+                  >
+                    Previous
+                  </Link>
+                )}
+
+                <span className="rounded-lg bg-blue-600 px-4 py-2 text-white">
+                  {result.page} / {result.totalPages}
+                </span>
+
+                {result.page < result.totalPages && (
+                  <Link
+                    href={pageHref(result.page + 1)}
+                    className="rounded-lg border border-slate-300 px-4 py-2 hover:bg-slate-100"
+                  >
+                    Next
+                  </Link>
+                )}
+              </nav>
             </>
           )}
-        </div>
+        </section>
       </div>
-    </section>
+    </div>
+  );
+}
+
+export default function ProductsPage(props: Props) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <ProductResults {...props} />
+    </Suspense>
   );
 }

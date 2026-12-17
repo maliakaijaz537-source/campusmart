@@ -5,6 +5,13 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
+  cacheLife: {
+  marketplace: {
+    stale: 60,
+    revalidate: 60,
+    expire: 3600,
+  },
+},
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
