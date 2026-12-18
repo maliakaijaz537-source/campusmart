@@ -245,9 +245,9 @@ export default function ProductForm({
         </h2>
 
         <p className="mt-2 text-sm text-slate-500">
-          Image uploads will be available soon.
-          A placeholder image will be displayed for now.
-        </p>
+  Save your product first. You can then upload up to
+  five images from the Edit Product page.
+</p>
       </section>
 
       <div className="flex flex-wrap justify-end gap-3">

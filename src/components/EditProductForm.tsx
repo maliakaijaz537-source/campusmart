@@ -241,16 +241,7 @@ export default function EditProductForm({
         </div>
       </section>
 
-      <section className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6">
-        <h2 className="font-semibold text-slate-900">
-          Product Images
-        </h2>
-
-        <p className="mt-2 text-sm text-slate-500">
-          Image management will be available soon.
-          Existing product images will remain unchanged.
-        </p>
-      </section>
+      
 
       <div className="flex flex-wrap justify-end gap-3">
         <Link

@@ -1,19 +1,26 @@
+
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   experimental: {
     agentFeedback: true,
+    serverActions: {
+      bodySizeLimit: "6mb",
+    },
   },
+
   cacheLife: {
-  marketplace: {
-    stale: 60,
-    revalidate: 60,
-    expire: 3600,
+    marketplace: {
+      stale: 60,
+      revalidate: 60,
+      expire: 3600,
+    },
   },
-},
+
   cacheComponents: true,
+
   partialPrefetching: true,
+
   turbopack: {
     rules: {
       "*.css": {
@@ -21,6 +28,17 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+        port: "",
+        pathname: "/sfhuxj29/image/upload/**",
+      },
+    ],
   },
 };
 

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-
+import ProductImageManager from "@/components/ProductImageManager";
 import EditProductForm from "@/components/EditProductForm";
 import PageSkeleton from "@/components/PageSkeleton";
 
@@ -67,6 +67,17 @@ async function EditProductContent({
         }}
         categories={formData.categories}
       />
+
+<ProductImageManager
+  productId={product.id}
+  images={product.images.map((image) => ({
+    id: image.id,
+    url: image.url,
+    alt: image.alt,
+    position: image.position,
+  }))}
+/>
+
     </div>
   );
 }
