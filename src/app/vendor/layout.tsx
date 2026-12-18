@@ -1,10 +1,16 @@
-import DashboardSidebar from "@/components/DashboardSidebar";
 
-export default function VendorLayout({
+import { Suspense, type ReactNode } from "react";
+
+import DashboardSidebar from "@/components/DashboardSidebar";
+import { requireRole } from "@/lib/auth";
+
+async function ProtectedVendorLayout({
   children,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
+  await requireRole("VENDOR");
+
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 md:flex-row">
       <DashboardSidebar role="vendor" />
@@ -13,5 +19,19 @@ export default function VendorLayout({
         {children}
       </main>
     </div>
+  );
+}
+
+export default function VendorLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  return (
+    <Suspense fallback={<div role="status" className="p-8">Verifying access...</div>}>
+      <ProtectedVendorLayout>
+        {children}
+      </ProtectedVendorLayout>
+    </Suspense>
   );
 }

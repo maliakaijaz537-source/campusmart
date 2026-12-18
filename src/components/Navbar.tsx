@@ -1,81 +1,47 @@
-"use client";
-import { Suspense } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 
-const navLinks = [
-  { name: "Home", href: "/" },
-  { name: "Products", href: "/products" },
-  { name: "Vendors", href: "/vendors" },
-  { name: "Help", href: "/help" },
-];
+import Link from "next/link";
+import { Suspense } from "react";
+import { ShoppingBag } from "lucide-react";
+
+import NavLinks from "@/components/NavLinks";
+import NavAuth from "@/components/NavAuth";
 
 export default function Navbar() {
   return (
-    <Suspense
-      fallback={
-        <div className="h-16 border-b border-slate-200 bg-white" />
-      }
-    >
-      <NavbarContent />
-    </Suspense>
-  );
-}
-
-function NavbarContent() {
-  const pathname = usePathname();
-
-  return (
-    <header className="sticky top-0 z-50 border-b border-slate-200 bg-white">
-      <nav className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white shadow-sm">
+      <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-3">
         <Link
           href="/"
-          className="text-2xl font-bold text-blue-600"
+          className="inline-flex items-center gap-2 text-xl font-bold text-blue-600"
         >
+          <ShoppingBag size={24} />
           CampusMart
         </Link>
 
-        <div className="flex flex-wrap items-center gap-5">
-          {navLinks.map((link) => {
-            const isActive =
-              link.href === "/"
-                ? pathname === "/"
-                : pathname === link.href ||
-                  pathname.startsWith(`${link.href}/`);
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              aria-label="Loading navigation"
+              className="h-9 w-48 animate-pulse rounded-lg bg-slate-100"
+            />
+          }
+        >
+          <NavLinks />
+        </Suspense>
 
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                aria-current={isActive ? "page" : undefined}
-                className={`text-sm font-medium transition-colors ${
-                  isActive
-                    ? "text-blue-600"
-                    : "text-slate-600 hover:text-blue-600"
-                }`}
-              >
-                {link.name}
-              </Link>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Link
-            href="/login"
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100"
-          >
-            Login
-          </Link>
-
-          <Link
-            href="/register"
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-          >
-            Register
-          </Link>
-        </div>
-      </nav>
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              aria-label="Checking authentication"
+              className="h-9 w-32 animate-pulse rounded-lg bg-slate-100"
+            />
+          }
+        >
+          <NavAuth />
+        </Suspense>
+      </div>
     </header>
   );
 }

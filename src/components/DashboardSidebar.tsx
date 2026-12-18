@@ -1,6 +1,7 @@
 "use client";
 import { Suspense } from "react";
 import Link from "next/link";
+import LogoutButton from "@/components/LogoutButton";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
@@ -158,6 +159,9 @@ function DashboardSidebarContent({
           <ArrowLeft size={18} />
           Back to Marketplace
         </Link>
+        <div className="mt-3 border-t border-slate-200 pt-3">
+  <LogoutButton />
+</div>
       </div>
     </aside>
   );

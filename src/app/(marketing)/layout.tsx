@@ -1,10 +1,13 @@
+
+import type { ReactNode } from "react";
+
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
 export default function MarketingLayout({
   children,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <div className="flex min-h-screen flex-col">
