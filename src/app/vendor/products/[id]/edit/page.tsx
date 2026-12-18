@@ -1,8 +1,16 @@
 ﻿
 import { Suspense } from "react";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 
-import { requireOwnedProduct } from "@/lib/authorization";
+import EditProductForm from "@/components/EditProductForm";
+import PageSkeleton from "@/components/PageSkeleton";
+
+import {
+  getVendorProductForEdit,
+  getProductFormData,
+} from "@/lib/vendor-products";
 
 type Props = {
   params: Promise<{
@@ -15,14 +23,22 @@ async function EditProductContent({
 }: Props) {
   const { id } = await params;
 
-  const product = await requireOwnedProduct(id);
+  const [product, formData] = await Promise.all([
+    getVendorProductForEdit(id),
+    getProductFormData(),
+  ]);
+
+  if (!product) {
+    notFound();
+  }
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <Link
         href="/vendor/products"
-        className="text-sm font-medium text-blue-600 hover:underline"
+        className="inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:underline"
       >
+        <ArrowLeft size={16} />
         Back to My Products
       </Link>
 
@@ -32,28 +48,25 @@ async function EditProductContent({
         </h1>
 
         <p className="mt-2 text-slate-600">
-          Manage your marketplace product.
+          Update information for {product.title}.
         </p>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6">
-        <h2 className="text-xl font-semibold text-slate-900">
-          {product.title}
-        </h2>
-
-        <p className="mt-2 text-slate-600">
-          {product.description}
-        </p>
-
-        <p className="mt-4 text-sm font-medium text-green-700">
-          Product ownership verified.
-        </p>
-
-        <p className="mt-2 text-sm text-slate-500">
-          The product editing form will be
-          implemented in the next phase.
-        </p>
-      </div>
+      <EditProductForm
+        product={{
+          id: product.id,
+          title: product.title,
+          description: product.description,
+          categoryId: product.categoryId,
+          priceCents: product.priceCents,
+          stock: product.stock,
+          status: product.status,
+          vendor: {
+            name: product.vendor.name,
+          },
+        }}
+        categories={formData.categories}
+      />
     </div>
   );
 }
@@ -62,7 +75,7 @@ export default function EditProductPage({
   params,
 }: Props) {
   return (
-    <Suspense fallback={<div role="status">Loading product...</div>}>
+    <Suspense fallback={<PageSkeleton />}>
       <EditProductContent params={params} />
     </Suspense>
   );
