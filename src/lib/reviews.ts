@@ -49,3 +49,45 @@ export async function getProductReviewSummary(
     totalReviews: result._count._all,
   };
 }
+
+export async function getReviewEligibility(
+  userId: string,
+  productId: string
+) {
+  const [completedOrder, existingReview] =
+    await Promise.all([
+      prisma.order.findFirst({
+        where: {
+          userId,
+          status: "COMPLETED",
+          items: {
+            some: {
+              productId,
+            },
+          },
+        },
+        select: {
+          id: true,
+        },
+      }),
+
+      prisma.review.findFirst({
+        where: {
+          userId,
+          productId,
+        },
+        select: {
+          id: true,
+        },
+      }),
+    ]);
+
+  return {
+    hasCompletedOrder: Boolean(completedOrder),
+    hasReviewed: Boolean(existingReview),
+
+    canReview:
+      Boolean(completedOrder) &&
+      !existingReview,
+  };
+}

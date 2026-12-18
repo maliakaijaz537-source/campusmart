@@ -10,7 +10,7 @@ import ReviewSkeleton from "../../_components/ReviewSkeleton";
 import { getProductById } from "@/lib/products";
 import { formatPrice } from "@/lib/format";
 import WishlistControl from "@/components/WishlistControl";
-
+import ReviewControl from "@/components/ReviewControl";
 import PageSkeleton from "@/components/PageSkeleton";
 import ReservationControl from "@/components/ReservationControl";
 
@@ -198,6 +198,14 @@ const productJsonLd = {
 
   <Suspense fallback={<ReviewSkeleton />}>
     <ProductReviews productId={product.id} />
+  </Suspense>
+
+  <Suspense
+    fallback={
+      <div className="h-32 animate-pulse rounded-xl bg-slate-200" />
+    }
+  >
+    <ReviewControl productId={product.id} />
   </Suspense>
 </section>
 
