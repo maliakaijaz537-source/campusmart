@@ -59,6 +59,7 @@ async function EditProductContent({
           description: product.description,
           categoryId: product.categoryId,
           priceCents: product.priceCents,
+          updatedAt: product.updatedAt.toISOString(),
           stock: product.stock,
           status: product.status,
           vendor: {

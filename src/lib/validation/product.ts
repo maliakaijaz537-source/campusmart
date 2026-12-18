@@ -54,5 +54,12 @@ export const updateProductSchema = productSchema
   })
   .extend({
     productId: z.string().uuid("Invalid product ID."),
-    status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]),
+
+    status: z.enum([
+      "DRAFT",
+      "PUBLISHED",
+      "ARCHIVED",
+    ]),
+
+    expectedUpdatedAt: z.string().datetime(),
   });

@@ -15,6 +15,7 @@ type Props = {
     categoryId: string;
     priceCents: number;
     stock: number;
+    updatedAt: string;
     status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
     vendor: {
       name: string;
@@ -56,6 +57,12 @@ export default function EditProductForm({
         type="hidden"
         name="productId"
         value={product.id}
+      />
+
+      <input
+        type="hidden"
+        name="expectedUpdatedAt"
+        value={product.updatedAt}
       />
 
       {state.error && (
@@ -240,8 +247,6 @@ export default function EditProductForm({
           {fieldError("status")}
         </div>
       </section>
-
-      
 
       <div className="flex flex-wrap justify-end gap-3">
         <Link

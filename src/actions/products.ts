@@ -16,6 +16,10 @@ type ProductFormState = {
   fieldErrors?: Record<string, string[] | undefined>;
 };
 
+// ==========================================
+// CREATE PRODUCT
+// ==========================================
+
 export async function createProductAction(
   _previousState: ProductFormState,
   formData: FormData
@@ -123,6 +127,10 @@ export async function createProductAction(
   redirect("/vendor/products");
 }
 
+// ==========================================
+// UPDATE PRODUCT
+// ==========================================
+
 export async function updateProductAction(
   _previousState: ProductFormState,
   formData: FormData
@@ -137,6 +145,7 @@ export async function updateProductAction(
     price: formData.get("price"),
     stock: formData.get("stock"),
     status: formData.get("status"),
+    expectedUpdatedAt: formData.get("expectedUpdatedAt"),
   });
 
   if (!validated.success) {
@@ -167,11 +176,15 @@ export async function updateProductAction(
     const result = await prisma.product.updateMany({
       where: {
         id: data.productId,
+
+        updatedAt: new Date(data.expectedUpdatedAt),
+
         vendor: {
           ownerId: user.id,
           status: "APPROVED",
         },
       },
+
       data: {
         categoryId: data.categoryId,
         title: data.title,
@@ -184,7 +197,8 @@ export async function updateProductAction(
 
     if (result.count === 0) {
       return {
-        error: "Product not found or access denied.",
+        error:
+          "The product has changed since you opened this form, or it is no longer accessible. Refresh the page and try again.",
       };
     }
 
@@ -222,6 +236,10 @@ export async function updateProductAction(
 
   redirect("/vendor/products");
 }
+
+// ==========================================
+// ARCHIVE PRODUCT
+// ==========================================
 
 type ArchiveProductState = {
   error?: string;

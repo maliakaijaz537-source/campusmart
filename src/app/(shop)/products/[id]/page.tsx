@@ -12,7 +12,7 @@ import { formatPrice } from "@/lib/format";
 import WishlistControl from "@/components/WishlistControl";
 
 import PageSkeleton from "@/components/PageSkeleton";
-import LiveStock from "@/components/LiveStock";
+import ReservationControl from "@/components/ReservationControl";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -159,11 +159,17 @@ const productJsonLd = {
 
           
 <div className="space-y-4">
-  <LiveStock
-    key={product.id}
+  <Suspense
+  fallback={
+    <div className="h-40 animate-pulse rounded-xl bg-slate-200" />
+  }
+>
+  <ReservationControl
     productId={product.id}
     initialStock={product.stock}
+    priceCents={product.priceCents}
   />
+</Suspense>
 
   <Suspense
     fallback={
