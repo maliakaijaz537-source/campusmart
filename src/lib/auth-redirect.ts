@@ -1,5 +1,5 @@
 
-import type { UserRole } from "@/lib/session-token";
+type UserRole = "BUYER" | "VENDOR" | "ADMIN";
 
 export function getDashboardPath(
   role: UserRole
@@ -11,6 +11,7 @@ export function getDashboardPath(
     case "VENDOR":
       return "/vendor/dashboard";
 
+    case "BUYER":
     default:
       return "/account";
   }
@@ -18,74 +19,51 @@ export function getDashboardPath(
 
 export function getSafeRedirect(
   next: unknown,
-  role: UserRole
+  fallback: string
 ): string {
-  const fallback = getDashboardPath(role);
+  if (typeof next !== "string" || !next) {
+    return fallback;
+  }
 
   if (
-    typeof next !== "string" ||
     !next.startsWith("/") ||
     next.startsWith("//") ||
-    /[\\\u0000-\u0020\u007f]/.test(next)
+    next.includes("\\") ||
+    /[\u0000-\u001F\u007F]/.test(next)
   ) {
     return fallback;
   }
 
   try {
+    const decoded = decodeURIComponent(next);
+
+    if (
+      decoded.startsWith("//") ||
+      decoded.includes("\\") ||
+      /[\u0000-\u001F\u007F]/.test(decoded)
+    ) {
+      return fallback;
+    }
+
     const base = "https://campusmart.invalid";
-    const url = new URL(next, base);
+    const target = new URL(next, base);
 
-    if (url.origin !== base) {
-      return fallback;
-    }
-
-    const path = decodeURIComponent(url.pathname);
-
-    if (
-      path.startsWith("//") ||
-      path.includes("\\") ||
-      path.includes("%") ||
-      /[\u0000-\u0020\u007f]/.test(path)
-    ) {
+    if (target.origin !== base) {
       return fallback;
     }
 
     if (
-      path === "/login" ||
-      path.startsWith("/login/") ||
-      path === "/register" ||
-      path.startsWith("/register/") ||
-      path === "/api" ||
-      path.startsWith("/api/")
+      target.pathname === "/login" ||
+      target.pathname === "/register"
     ) {
       return fallback;
     }
 
-    if (
-      (path === "/admin" ||
-        path.startsWith("/admin/")) &&
-      role !== "ADMIN"
-    ) {
-      return fallback;
-    }
-
-    if (
-      (path === "/vendor" ||
-        path.startsWith("/vendor/")) &&
-      role !== "VENDOR"
-    ) {
-      return fallback;
-    }
-
-    if (
-      (path === "/account" ||
-        path.startsWith("/account/")) &&
-      role !== "BUYER"
-    ) {
-      return fallback;
-    }
-
-    return `${url.pathname}${url.search}${url.hash}`;
+    return (
+      target.pathname +
+      target.search +
+      target.hash
+    );
   } catch {
     return fallback;
   }
