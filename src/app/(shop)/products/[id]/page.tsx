@@ -9,6 +9,7 @@ import ProductReviews from "../../_components/ProductReviews";
 import ReviewSkeleton from "../../_components/ReviewSkeleton";
 import { getProductById } from "@/lib/products";
 import { formatPrice } from "@/lib/format";
+import WishlistControl from "@/components/WishlistControl";
 
 import PageSkeleton from "@/components/PageSkeleton";
 import LiveStock from "@/components/LiveStock";
@@ -156,11 +157,23 @@ const productJsonLd = {
             {product.description}
           </p>
 
-          <LiveStock
-            key={product.id}
-            productId={product.id}
-            initialStock={product.stock}
-          />
+          
+<div className="space-y-4">
+  <LiveStock
+    key={product.id}
+    productId={product.id}
+    initialStock={product.stock}
+  />
+
+  <Suspense
+    fallback={
+      <div className="h-12 w-44 animate-pulse rounded-lg bg-slate-200" />
+    }
+  >
+    <WishlistControl productId={product.id} />
+  </Suspense>
+</div>
+
 
           <Link
             href="/products"
