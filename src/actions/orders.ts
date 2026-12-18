@@ -9,6 +9,8 @@ import { requireRole } from "@/lib/auth";
 import {
   createReservation,
   ReservationError,
+  cancelBuyerOrder,
+  OrderCancellationError,
 } from "@/lib/orders";
 
 type ReservationState = {
@@ -109,4 +111,96 @@ export async function reserveProductAction(
   revalidatePath("/admin");
 
   redirect(`/account/orders/${orderId}`);
+}
+
+type CancelOrderState = {
+  error?: string;
+  success?: string;
+};
+
+export async function cancelOrderAction(
+  _previousState: CancelOrderState,
+  formData: FormData
+): Promise<CancelOrderState> {
+  const user = await requireRole("BUYER");
+
+  const validated = z
+    .string()
+    .uuid()
+    .safeParse(formData.get("orderId"));
+
+  if (!validated.success) {
+    return {
+      error: "Invalid order ID.",
+    };
+  }
+
+  const orderId = validated.data;
+
+  let productIds: string[];
+
+  try {
+    const result = await cancelBuyerOrder(
+      user.id,
+      orderId
+    );
+
+    productIds = result.productIds;
+
+    console.info(
+      JSON.stringify({
+        event: "order_cancelled",
+        orderId,
+        userId: user.id,
+        productIds,
+      })
+    );
+  } catch (error) {
+    console.error(
+      JSON.stringify({
+        event: "order_cancellation_failed",
+        orderId,
+        userId: user.id,
+        message:
+          error instanceof Error
+            ? error.message
+            : "Unknown error",
+      })
+    );
+
+    if (error instanceof OrderCancellationError) {
+      return {
+        error: error.message,
+      };
+    }
+
+    return {
+      error: "Unable to cancel order. Please try again.",
+    };
+  }
+
+  updateTag("products");
+  updateTag("vendors");
+  updateTag("homepage");
+
+  for (const productId of productIds) {
+    updateTag(`product:${productId}`);
+    revalidatePath(`/products/${productId}`);
+  }
+
+  revalidatePath("/account");
+  revalidatePath("/account/orders");
+  revalidatePath(`/account/orders/${orderId}`);
+  revalidatePath("/account/wishlist");
+
+  revalidatePath("/vendor/dashboard");
+  revalidatePath("/vendor/products");
+  revalidatePath("/vendor/orders");
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/reports");
+
+  return {
+    success: "Order cancelled successfully. Stock restored.",
+  };
 }

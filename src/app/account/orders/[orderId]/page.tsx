@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle, Package } from "lucide-react";
-
+import OrderStatusBadge from "@/components/OrderStatusBadge";
+import CancelOrderButton from "@/components/CancelOrderButton";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { formatPrice } from "@/lib/format";
@@ -96,12 +97,10 @@ async function OrderDetailsContent({
             Order ID: {order.id}
           </p>
 
-          <p>
-            Status:{" "}
-            <span className="font-semibold">
-              {order.status}
-            </span>
-          </p>
+          <div className="flex items-center gap-2">
+  <span>Status:</span>
+  <OrderStatusBadge status={order.status} />
+</div>
 
           <p>
             Created:{" "}
@@ -170,6 +169,32 @@ async function OrderDetailsContent({
         className="inline-flex rounded-lg bg-blue-600 px-5 py-3 font-medium text-white hover:bg-blue-700"
       >
         Continue Shopping
+        {order.status === "RESERVED" && (
+  <div className="rounded-xl border border-slate-200 bg-white p-6">
+    <h2 className="mb-2 text-lg font-semibold text-slate-900">
+      Manage Reservation
+    </h2>
+
+    <p className="mb-4 text-sm text-slate-600">
+      You can cancel your reservation before it is
+      confirmed by the vendor.
+    </p>
+
+    <CancelOrderButton orderId={order.id} />
+  </div>
+)}
+
+{order.status === "CANCELLED" && (
+  <div className="rounded-xl border border-red-200 bg-red-50 p-5">
+    <h2 className="font-semibold text-red-800">
+      Order Cancelled
+    </h2>
+
+    <p className="mt-2 text-sm text-red-700">
+      This reservation has been cancelled.
+    </p>
+  </div>
+)}
       </Link>
     </div>
   );
