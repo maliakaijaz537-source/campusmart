@@ -1,4 +1,3 @@
-
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -9,6 +8,9 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "6mb",
     },
   },
+
+  // Disable metadata streaming for all user agents
+  htmlLimitedBots: /.*/,
 
   cacheComponents: true,
 
