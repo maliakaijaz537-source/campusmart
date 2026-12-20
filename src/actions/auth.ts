@@ -20,7 +20,10 @@ import {
   loginSchema,
 } from "@/lib/validation/auth";
 
-import { getSafeRedirect } from "@/lib/auth-redirect";
+import {
+  getSafeRedirect,
+  getDashboardPath,
+} from "@/lib/auth-redirect";
 
 type RegisterState = {
   error?: string;
@@ -229,9 +232,9 @@ export async function loginAction(
   );
 
   const destination = getSafeRedirect(
-    formData.get("next"),
-    authenticatedUser.role
-  );
+  formData.get("next"),
+  getDashboardPath(authenticatedUser.role)
+);
 
   redirect(destination);
 }
